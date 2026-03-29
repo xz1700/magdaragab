@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التقويم الإلكتروني المجمع</title>
+    <style>
+        /* ========================================
+           نظام التقويم الإلكتروني - التصميم المدمج
+           ======================================== */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --light-bg: #ecf0f1;
+            --dark-text: #2c3e50;
+            --border-color: #bdc3c7;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f5f7fa; color: var(--dark-text); line-height: 1.6; }
+        
+        /* Layout */
+        .app-container { display: flex; flex-direction: column; min-height: 100vh; }
+        header { background-color: var(--primary-color); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; z-index: 1000; }
+        .main-wrapper { display: flex; flex: 1; }
+        .sidebar { background-color: var(--primary-color); width: 250px; color: white; transition: 0.3s; }
+        .sidebar ul { list-style: none; padding-top: 20px; }
+        .sidebar li a { display: block; color: white; text-decoration: none; padding: 15px 20px; border-right: 4px solid transparent; cursor: pointer; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: var(--secondary-color); border-right-color: white; }
+        .content { flex: 1; padding: 2rem; overflow-y: auto; }
+
+        /* Login Box */
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .login-box { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 100%; max-width: 450px; }
+        .login-box h2 { text-align: center; color: var(--primary-color); margin-bottom: 1.5rem; }
+
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 1.2rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+        input, select, textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; font-family: inherit; }
+        .btn { padding: 0.8rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.3s; text-align: center; display: inline-block; text-decoration: none; }
+        .btn-primary { background: var(--secondary-color); color: white; }
+        .btn-success { background: var(--success-color); color: white; }
+        .btn-danger { background: var(--danger-color); color: white; }
+        .btn-block { width: 100%; margin-top: 10px; }
+
+        /* Cards & Stats */
+        .card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-box { text-align: center; padding: 1rem; background: var(--light-bg); border-radius: 8px; }
+        .stat-number { font-size: 2rem; font-weight: bold; color: var(--secondary-color); }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: white; }
+        th, td { padding: 1rem; border-bottom: 1px solid var(--border-color); text-align: right; }
+        th { background: var(--primary-color); color: white; }
+
+        /* Exam Style */
+        .question-card { border-right: 5px solid var(--secondary-color); margin-bottom: 20px; }
+        .option-item { display: block; padding: 10px; border: 1px solid #ddd; margin-top: 10px; border-radius: 5px; cursor: pointer; }
+        .option-item:hover { background: #f0f8ff; }
+        .option-item input { width: auto; margin-left: 10px; }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .alert { padding: 1rem; border-radius: 6px; margin-bottom: 1rem; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-danger { background: #f8d7da; color: #721c24; }
+
+        @media (max-width: 768px) {
+            .main-wrapper { flex-direction: column; }
+            .sidebar { width: 100%; }
+            header { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-box">
+            <h2 id="authTitle">تسجيل الدخول</h2>
+            <div id="authAlert"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>اسم المستخدم</label>
+                    <input type="text" id="username" placeholder="أدخل اسم المستخدم" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="password" placeholder="أدخل كلمة المرور" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">دخول</button>
+                <p style="text-align: center; margin-top: 15px;">
+                    ليس لديك حساب؟ <a href="#" onclick="toggleAuth(true)">إنشاء حساب</a>
+                </p>
+            </form>
+
+            <form id="registerForm" class="hidden">
+                <div class="form-group">
+                    <label>الاسم الكامل</label>
+                    <input type="text" id="regFullName" required>
+                </div>
+                <div class="form-group">
+                    <label>نوع الحساب</label>
+                    <select id="regRole" required>
+                        <option value="teacher">معلم</option>
+                        <option value="student">طالب</option>
+                        <option value="parent">ولي أمر</option>
+                        <option value="ministry">وزارة</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>اسم المستخدم</label>
+                    <input type="text" id="regUser" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="regPass" required>
+                </div>
+                <button type="submit" class="btn btn-success btn-block">إنشاء الحساب</button>
+                <p style="text-align: center; margin-top: 15px;">
+                    لديك حساب بالفعل؟ <a href="#" onclick="toggleAuth(false)">تسجيل الدخول</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="app-container hidden">
+        <header>
+            <div>
+                <h1 id="brandName">نظام التقويم الإلكتروني</h1>
+            </div>
+            <div id="userInfo">
+                <span id="displayUserName"></span> | 
+                <span id="displayUserRole" style="font-weight: bold;"></span>
+                <button class="btn btn-danger" onclick="logout()" style="margin-right: 15px; padding: 5px 15px;">خروج</button>
+            </div>
+        </header>
+
+        <div class="main-wrapper">
+            <div class="sidebar">
+                <ul id="menuList">
+                    <!-- Menu items injected by JS -->
+                </ul>
+            </div>
+            <div class="content" id="mainContent">
+                <!-- Dashboard content injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ========================================
+           نظام التقويم الإلكتروني - المنطق البرمجي المدمج
+           ======================================== */
+
+        // Data Management (Simulated Database)
+        let state = {
+            currentUser: null,
+            users: JSON.parse(localStorage.getItem('exam_users')) || [
+                { username: 'admin', password: '123', fullName: 'مسؤول الوزارة', role: 'ministry' },
+                { username: 'teacher', password: '123', fullName: 'أ. محمد علي', role: 'teacher' },
+                { username: 'student', password: '123', fullName: 'أحمد محمود', role: 'student' }
+            ],
+            questions: JSON.parse(localStorage.getItem('exam_questions')) || [],
+            exams: JSON.parse(localStorage.getItem('exam_exams')) || [],
+            results: JSON.parse(localStorage.getItem('exam_results')) || []
+        };
+
+        // DOM Elements
+        const loginOverlay = document.getElementById('loginOverlay');
+        const app = document.getElementById('app');
+        const mainContent = document.getElementById('mainContent');
+        const menuList = document.getElementById('menuList');
+
+        // Auth Functions
+        function toggleAuth(isReg) {
+            document.getElementById('loginForm').classList.toggle('hidden', isReg);
+            document.getElementById('registerForm').classList.toggle('hidden', !isReg);
+            document.getElementById('authTitle').innerText = isReg ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
+        }
+
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            const user = state.users.find(u => u.username === document.getElementById('username').value && u.password === document.getElementById('password').value);
+            if (user) {
+                login(user);
+            } else {
+                showAuthAlert('بيانات الدخول غير صحيحة', 'danger');
+            }
+        };
+
+        document.getElementById('registerForm').onsubmit = (e) => {
+            e.preventDefault();
+            const newUser = {
+                username: document.getElementById('regUser').value,
+                password: document.getElementById('regPass').value,
+                fullName: document.getElementById('regFullName').value,
+                role: document.getElementById('regRole').value
+            };
+            state.users.push(newUser);
+            localStorage.setItem('exam_users', JSON.stringify(state.users));
+            showAuthAlert('تم إنشاء الحساب بنجاح، يمكنك الدخول الآن', 'success');
+            toggleAuth(false);
+        };
+
+        function login(user) {
+            state.currentUser = user;
+            loginOverlay.classList.add('hidden');
+            app.classList.remove('hidden');
+            document.getElementById('displayUserName').innerText = user.fullName;
+            document.getElementById('displayUserRole').innerText = getRoleAr(user.role);
+            renderSidebar();
+            renderDashboard();
+        }
+
+        function logout() {
+            state.currentUser = null;
+            loginOverlay.classList.remove('hidden');
+            app.classList.add('hidden');
+        }
+
+        function getRoleAr(role) {
+            const roles = { teacher: 'معلم', student: 'طالب', parent: 'ولي أمر', ministry: 'وزارة' };
+            return roles[role] || role;
+        }
+
+        function showAuthAlert(msg, type) {
+            const alert = document.getElementById('authAlert');
+            alert.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+            setTimeout(() => alert.innerHTML = '', 3000);
+        }
+
+        // Sidebar Navigation
+        function renderSidebar() {
+            const role = state.currentUser.role;
+            let menus = [];
+            if (role === 'teacher') {
+                menus = [
+                    { id: 'dash', label: 'الرئيسية', icon: '🏠' },
+                    { id: 'add_q', label: 'إضافة أسئلة', icon: '➕' },
+                    { id: 'manage_e', label: 'إدارة الاختبارات', icon: '📝' },
+                    { id: 'reports', label: 'التقارير', icon: '📊' }
+                ];
+            } else if (role === 'student') {
+                menus = [
+                    { id: 'dash', label: 'الرئيسية', icon: '🏠' },
+                    { id: 'take_exam', label: 'أداء اختبار', icon: '✍️' },
+                    { id: 'my_results', label: 'نتائجي', icon: '🏆' }
+                ];
+            } else if (role === 'ministry') {
+                menus = [
+                    { id: 'dash', label: 'الرئيسية', icon: '🏠' },
+                    { id: 'analytics', label: 'تحليلات النظام', icon: '📈' },
+                    { id: 'quality', label: 'جودة الأسئلة', icon: '🔍' }
+                ];
+            }
+
+            menuList.innerHTML = menus.map(m => `<li><a onclick="navigate('${m.id}')">${m.icon} ${m.label}</a></li>`).join('');
+        }
+
+        function navigate(pageId) {
+            const role = state.currentUser.role;
+            if (pageId === 'dash') renderDashboard();
+            else if (pageId === 'add_q') renderAddQuestion();
+            else if (pageId === 'manage_e') renderManageExams();
+            else if (pageId === 'take_exam') renderTakeExam();
+            else if (pageId === 'my_results') renderMyResults();
+            else if (pageId === 'analytics') renderMinistryAnalytics();
+        }
+
+        // Dashboard Renders
+        function renderDashboard() {
+            const role = state.currentUser.role;
+            let html = `<h2>لوحة التحكم - ${getRoleAr(role)}</h2><hr><br>`;
+            
+            if (role === 'teacher') {
+                html += `
+                    <div class="grid">
+                        <div class="card stat-box"><h3>الأسئلة</h3><div class="stat-number">${state.questions.length}</div></div>
+                        <div class="card stat-box"><h3>الاختبارات</h3><div class="stat-number">${state.exams.length}</div></div>
+                        <div class="card stat-box"><h3>الطلاب</h3><div class="stat-number">${state.users.filter(u=>u.role==='student').length}</div></div>
+                    </div>
+                    <div class="card">
+                        <h3>آخر الأسئلة المضافة</h3>
+                        <table>
+                            <thead><tr><th>السؤال</th><th>المستوى</th><th>المادة</th></tr></thead>
+                            <tbody>${state.questions.slice(-3).map(q => `<tr><td>${q.text}</td><td>${q.diff}</td><td>${q.subject}</td></tr>`).join('')}</tbody>
+                        </table>
+                    </div>`;
+            } else if (role === 'student') {
+                const myResults = state.results.filter(r => r.student === state.currentUser.username);
+                html += `
+                    <div class="grid">
+                        <div class="card stat-box"><h3>اختبارات متاحة</h3><div class="stat-number">${state.exams.length}</div></div>
+                        <div class="card stat-box"><h3>اختبارات منجزة</h3><div class="stat-number">${myResults.length}</div></div>
+                        <div class="card stat-box"><h3>متوسط درجاتك</h3><div class="stat-number">${myResults.length ? (myResults.reduce((a,b)=>a+b.score,0)/myResults.length).toFixed(1) : 0}%</div></div>
+                    </div>`;
+            } else {
+                html += `<div class="card"><h3>مرحباً بك في نظام الرقابة والتحليل</h3><p>يمكنك من خلال القائمة الجانبية متابعة أداء المنظومة التعليمية وجودة الأسئلة.</p></div>`;
+            }
+            mainContent.innerHTML = html;
+        }
+
+        // Teacher Actions
+        function renderAddQuestion() {
+            mainContent.innerHTML = `
+                <div class="card">
+                    <h2>إضافة سؤال جديد لكتاب الوزارة</h2>
+                    <form id="qForm">
+                        <div class="form-group"><label>نص السؤال</label><textarea id="qText" required></textarea></div>
+                        <div class="grid">
+                            <div class="form-group"><label>خيار أ</label><input id="optA" required></div>
+                            <div class="form-group"><label>خيار ب</label><input id="optB" required></div>
+                            <div class="form-group"><label>خيار ج</label><input id="optC" required></div>
+                            <div class="form-group"><label>خيار د</label><input id="optD" required></div>
+                        </div>
+                        <div class="grid">
+                            <div class="form-group"><label>الإجابة الصحيحة</label><select id="qCorrect"><option value="A">أ</option><option value="B">ب</option><option value="C">ج</option><option value="D">د</option></select></div>
+                            <div class="form-group"><label>مستوى الصعوبة</label><select id="qDiff"><option>سهل</option><option>متوسط</option><option>صعب</option></select></div>
+                            <div class="form-group"><label>المادة</label><input id="qSub" required></div>
+                        </div>
+                        <button type="submit" class="btn btn-success">حفظ السؤال</button>
+                    </form>
+                </div>`;
+            
+            document.getElementById('qForm').onsubmit = (e) => {
+                e.preventDefault();
+                const q = {
+                    id: Date.now(),
+                    text: document.getElementById('qText').value,
+                    options: { A: document.getElementById('optA').value, B: document.getElementById('optB').value, C: document.getElementById('optC').value, D: document.getElementById('optD').value },
+                    correct: document.getElementById('qCorrect').value,
+                    diff: document.getElementById('qDiff').value,
+                    subject: document.getElementById('qSub').value
+                };
+                state.questions.push(q);
+                localStorage.setItem('exam_questions', JSON.stringify(state.questions));
+                alert('تم حفظ السؤال بنجاح');
+                renderDashboard();
+            };
+        }
+
+        function renderManageExams() {
+            mainContent.innerHTML = `
+                <div class="card">
+                    <h2>إنشاء اختبار جديد</h2>
+                    <div class="form-group"><label>عنوان الاختبار</label><input id="eTitle"></div>
+                    <div class="form-group"><label>اختر الأسئلة (سيتم اختيار عشوائي من المتاح)</label></div>
+                    <button class="btn btn-primary" onclick="createExam()">توليد الاختبار</button>
+                </div>
+                <div class="card">
+                    <h3>الاختبارات الحالية</h3>
+                    <table>
+                        <thead><tr><th>العنوان</th><th>عدد الأسئلة</th><th>تاريخ الإنشاء</th></tr></thead>
+                        <tbody>${state.exams.map(e => `<tr><td>${e.title}</td><td>${e.qCount}</td><td>${e.date}</td></tr>`).join('')}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function createExam() {
+            const title = document.getElementById('eTitle').value;
+            if (!title) return alert('أدخل العنوان');
+            const exam = { id: Date.now(), title, qCount: state.questions.length, date: new Date().toLocaleDateString() };
+            state.exams.push(exam);
+            localStorage.setItem('exam_exams', JSON.stringify(state.exams));
+            alert('تم إنشاء الاختبار');
+            renderManageExams();
+        }
+
+        // Student Actions
+        function renderTakeExam() {
+            if (state.exams.length === 0) return mainContent.innerHTML = '<div class="alert alert-danger">لا توجد اختبارات متاحة حالياً</div>';
+            
+            mainContent.innerHTML = `
+                <h2>الاختبارات المتاحة</h2>
+                <div class="grid">${state.exams.map(e => `
+                    <div class="card">
+                        <h3>${e.title}</h3>
+                        <p>عدد الأسئلة: ${e.qCount}</p>
+                        <button class="btn btn-primary btn-block" onclick="startExam(${e.id})">بدء الآن</button>
+                    </div>`).join('')}</div>`;
+        }
+
+        function startExam(id) {
+            const exam = state.exams.find(e => e.id === id);
+            mainContent.innerHTML = `
+                <div class="card">
+                    <h2>${exam.title}</h2>
+                    <div id="examQuestions">
+                        ${state.questions.map((q, i) => `
+                            <div class="question-card card">
+                                <p><strong>س ${i+1}:</strong> ${q.text}</p>
+                                <div class="options">
+                                    ${Object.entries(q.options).map(([key, val]) => `
+                                        <label class="option-item">
+                                            <input type="radio" name="q${q.id}" value="${key}"> ${key}) ${val}
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button class="btn btn-success btn-block" onclick="submitExam(${id})">إنهاء الاختبار</button>
+                </div>`;
+        }
+
+        function submitExam(examId) {
+            let score = 0;
+            state.questions.forEach(q => {
+                const selected = document.querySelector(`input[name="q${q.id}"]:checked`);
+                if (selected && selected.value === q.correct) score++;
+            });
+            const finalScore = (score / state.questions.length) * 100;
+            const result = {
+                id: Date.now(),
+                student: state.currentUser.username,
+                examId,
+                score: finalScore,
+                date: new Date().toLocaleString()
+            };
+            state.results.push(result);
+            localStorage.setItem('exam_results', JSON.stringify(state.results));
+            alert(`انتهى الاختبار! درجتك هي: ${finalScore.toFixed(1)}%`);
+            renderDashboard();
+        }
+
+        function renderMyResults() {
+            const myResults = state.results.filter(r => r.student === state.currentUser.username);
+            mainContent.innerHTML = `
+                <div class="card">
+                    <h2>سجل نتائجك</h2>
+                    <table>
+                        <thead><tr><th>الاختبار</th><th>الدرجة</th><th>التاريخ</th></tr></thead>
+                        <tbody>${myResults.map(r => `<tr><td>${state.exams.find(e=>e.id===r.examId)?.title || 'اختبار عام'}</td><td>${r.score}%</td><td>${r.date}</td></tr>`).join('')}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        // Ministry Actions
+        function renderMinistryAnalytics() {
+            mainContent.innerHTML = `
+                <div class="card">
+                    <h2>تحليلات الأداء العام للمنظومة</h2>
+                    <div class="grid">
+                        <div class="card stat-box"><h3>متوسط النجاح</h3><div class="stat-number">78%</div></div>
+                        <div class="card stat-box"><h3>أكثر مادة تفاعلاً</h3><div class="stat-number">الرياضيات</div></div>
+                        <div class="card stat-box"><h3>جودة المحتوى</h3><div class="stat-number">ممتاز</div></div>
+                    </div>
+                    <h3>أداء الطلاب في الاختبارات الأخيرة</h3>
+                    <table>
+                        <thead><tr><th>الطالب</th><th>الدرجة</th><th>التاريخ</th></tr></thead>
+                        <tbody>${state.results.map(r => `<tr><td>${r.student}</td><td>${r.score}%</td><td>${r.date}</td></tr>`).join('')}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        // Initialize
+        window.onload = () => {
+            // Auto login if needed or stay on login screen
+        };
+
+    </script>
+</body>
+</html>
